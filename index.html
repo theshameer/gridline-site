@@ -242,14 +242,14 @@ main section{ padding-block:64px; }
 .hero-grid{
   display:grid;
   grid-template-columns:minmax(0,1fr);
-  grid-template-areas:"head" "sub" "video" "cta";
+  grid-template-areas:"head" "sub" "video" "cta" "book";
   row-gap:30px;
 }
 @media (min-width:980px){
   .hero-grid{
     grid-template-columns:minmax(0,.95fr) minmax(0,1.1fr);
-    grid-template-areas:"head head" "sub video" "cta video";
-    grid-template-rows:auto auto 1fr;
+    grid-template-areas:"head head" "sub video" "cta video" "book book";
+    grid-template-rows:auto auto 1fr auto;
     column-gap:72px; row-gap:36px;
   }
 }
@@ -587,6 +587,20 @@ main section{ padding-block:64px; }
 .final .lede{ margin-top:20px; font-size:1.16rem; color:var(--ink-soft); max-width:42ch; }
 .final .cta-row{ margin-top:34px; }
 
+/* Calendly embed, in the hero under the video */
+.booking{ grid-area:book; scroll-margin-top:84px; margin-top:8px; }
+.booking-title{
+  margin:0 0 14px; font-family:var(--display); font-weight:700;
+  font-size:clamp(1.35rem,3vw,1.7rem); letter-spacing:-.025em; color:var(--ink);
+}
+.calendly-inline-widget{
+  min-width:280px; height:700px; margin-inline:-6px;
+  border:1px solid var(--grid); border-radius:14px; overflow:hidden; background:#fff;
+  box-shadow:var(--lift);
+}
+@media (min-width:720px){ .calendly-inline-widget{ margin-inline:0; } }
+.booking-fallback{ margin:12px 0 0; font-size:.92rem; color:var(--pencil-dark); }
+
 /* =====================================================================
    Footer
    ===================================================================== */
@@ -681,6 +695,19 @@ main section{ padding-block:64px; }
         </div>
         <!-- REQUIRED (CAP Code): keep this line directly under the main button, with the link to the full terms. -->
         <p class="guarantee">The guarantee applies to students who join at least 3 months before their first A-Level Maths exam and complete the program. <a href="guarantee-terms.html">Read the guarantee terms</a>.</p>
+      </div>
+
+      <!--
+        CALENDLY: live availability. The widget script only loads when this comes near the screen.
+        To change the event, edit the link in data-url (keep the ?… options after it).
+        Colours only apply on a paid Calendly plan; on the free plan they are ignored.
+      -->
+      <div class="booking" id="book">
+        <h2 class="booking-title">Pick a time for your free call</h2>
+        <div class="calendly-inline-widget"
+             data-url="https://calendly.com/shameer-gridlineacademy/discovery-call?hide_event_type_details=1&amp;hide_landing_page_details=1&amp;background_color=ffffff&amp;text_color=14233f&amp;primary_color=c8413b"
+             data-resize="true"></div>
+        <p class="booking-fallback">Calendar not showing? <a href="https://calendly.com/shameer-gridlineacademy/discovery-call">Open it on Calendly</a>.</p>
       </div>
     </div>
   </section>
@@ -847,6 +874,39 @@ main section{ padding-block:64px; }
 </div>
 
 <script>
+/* ---------- Calendly: load the widget near the calendar; Book buttons scroll to it ---------- */
+(function(){
+  var book = document.getElementById('book');
+  if(!book) return;
+  var loaded = false;
+  function load(){
+    if(loaded) return; loaded = true;
+    var s = document.createElement('script');
+    s.src = 'https://assets.calendly.com/assets/external/widget.js';
+    s.async = true;
+    document.body.appendChild(s);
+  }
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      if(entries.some(function(e){ return e.isIntersecting; })){ load(); io.disconnect(); }
+    }, { rootMargin:'800px 0px' });
+    io.observe(book);
+  } else { load(); }
+
+  /* Book buttons keep their Calendly link (works without JS), but scroll to the embed when it's on the page */
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('a[href^="https://calendly.com/"]').forEach(function(a){
+    if(book.contains(a)) return;
+    a.addEventListener('click', function(e){
+      if(e.metaKey || e.ctrlKey || e.shiftKey) return;
+      e.preventDefault();
+      load();
+      book.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block:'start' });
+      history.replaceState(null, '', '#book');
+    });
+  });
+})();
+
 /* ---------- VSL: load the player only when someone presses play ---------- */
 (function(){
   var box = document.querySelector('.vsl');
