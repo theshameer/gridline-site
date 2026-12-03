@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gridline Academy · An A* in A-Level Maths, or your money back</title>
+<meta name="description" content="The system I used to get my own A*, built for Year 12 and 13 students who want the top grade. Book a free 30-minute call with Gridline Academy.">
+<link rel="canonical" href="https://gridlineacademy.com/">
+<meta name="theme-color" content="#FBFCFE">
+
+<!-- Open Graph / sharing. ASSET: upload a 1200×630 share image to https://gridlineacademy.com/og-image.jpg -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Gridline Academy">
+<meta property="og:url" content="https://gridlineacademy.com/">
+<meta property="og:title" content="An A* in A-Level Maths, or your money back">
+<meta property="og:description" content="The system I used to get my own A*, built for Year 12 and 13 students. Book a free 30-minute call.">
+<meta property="og:image" content="https://gridlineacademy.com/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="en_GB">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="An A* in A-Level Maths, or your money back">
+<meta name="twitter:description" content="The system I used to get my own A*, built for Year 12 and 13 students. Book a free 30-minute call.">
+<meta name="twitter:image" content="https://gridlineacademy.com/og-image.jpg">
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2314233F'/%3E%3Ctext x='32' y='43' text-anchor='middle' font-family='Arial,sans-serif' font-weight='800' font-size='36' fill='%23FBFCFE'%3EG%3C/text%3E%3Crect x='20' y='50' width='24' height='4' rx='2' fill='%23C8413B'/%3E%3C/svg%3E">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Public+Sans:wght@400;500;600&display=swap">
+
+<style>
+/* =====================================================================
+   Tokens
+   ===================================================================== */
+:root{
+  --paper:#FBFCFE;
+  --grid:#DCE6F2;                                   /* major lines (every 5 squares) */
+  --grid-fine:#E8EEF7;                              /* minor lines */
+  --ink:#14233F;
+  --pencil:#56627A;
+  --pencil-dark:#434F66;              /* small text on the grid: stronger contrast */
+  --red:#C8413B;
+  --ink-soft:#2A3A58;
+  --rule:rgba(20,35,63,.14);
+  --sheet:#FFFFFF;
+  --tape:rgba(232,221,186,.72);
+  --lift:0 1px 1px rgba(20,35,63,.06), 0 2px 4px rgba(20,35,63,.04), 0 22px 40px -26px rgba(20,35,63,.45);
+
+  --display:'Bricolage Grotesque',ui-sans-serif,system-ui,sans-serif;
+  --body:'Public Sans',ui-sans-serif,system-ui,-apple-system,'Segoe UI',sans-serif;
+
+  --cell:24px;
+  --mx:28px;            /* x position of the red margin line */
+  --gap:16px;           /* space between margin line and text */
+  --pr:18px;            /* right gutter */
+}
+@media (min-width:720px){ :root{ --mx:64px; --gap:40px; --pr:40px; } }
+@media (min-width:1100px){ :root{ --mx:104px; --gap:64px; --pr:72px; } }
+
+/* =====================================================================
+   Base
+   ===================================================================== */
+*,*::before,*::after{ box-sizing:border-box; }
+html{ -webkit-text-size-adjust:100%; scroll-behavior:smooth; }
+body{
+  margin:0;
+  font-family:var(--body);
+  font-size:1.0625rem;
+  line-height:1.6;
+  color:var(--ink);
+  background-color:var(--paper);
+  /* soft light over the top of the sheet, then graph paper: major every 5 squares, minor every square */
+  background-image:
+    radial-gradient(1100px 620px at 62% 0%, rgba(251,252,254,.92), rgba(251,252,254,0) 72%),
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px),
+    linear-gradient(to right, var(--grid-fine) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-fine) 1px, transparent 1px);
+  background-size:
+    100% 1200px,
+    calc(var(--cell) * 5) calc(var(--cell) * 5),
+    calc(var(--cell) * 5) calc(var(--cell) * 5),
+    var(--cell) var(--cell),
+    var(--cell) var(--cell);
+  background-repeat:no-repeat, repeat, repeat, repeat, repeat;
+  background-position:0 0, -1px -1px, -1px -1px, -1px -1px, -1px -1px;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+.hero .sub, .guarantee, .cta-note, .step p, .bio, .stats .label, .eyebrow,
+.comments-head p, .footer p, .footer nav{
+  text-shadow:0 0 2px var(--paper), 0 0 6px var(--paper), 0 0 14px var(--paper);
+}
+::selection{ background:rgba(200,65,59,.18); color:var(--ink); }
+img,svg,iframe{ display:block; max-width:100%; }
+[id]{ scroll-margin-top:84px; }
+a{ color:inherit; }
+p{ margin:0; }
+h1,h2,h3{
+  font-family:var(--display);
+  font-optical-sizing:auto;
+  margin:0;
+  color:var(--ink);
+  text-wrap:balance;
+}
+:focus-visible{ outline:3px solid var(--red); outline-offset:3px; border-radius:6px; }
+.visually-hidden{
+  position:absolute!important; width:1px; height:1px; padding:0; margin:-1px;
+  overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0;
+}
+.skip{
+  position:absolute; left:12px; top:-60px; z-index:100;
+  background:var(--ink); color:var(--paper); padding:10px 16px; border-radius:8px;
+  font-weight:600; text-decoration:none;
+}
+.skip:focus{ top:12px; }
+.mark{ position:absolute; overflow:visible; pointer-events:none; max-width:none; }
+
+/* =====================================================================
+   The exercise-book sheet + red margin line
+   ===================================================================== */
+.sheet{
+  position:relative;
+  max-width:1320px;
+  margin:0 auto;
+  padding-left:calc(var(--mx) + var(--gap));
+  padding-right:var(--pr);
+}
+/* Two pieces: the part visible on load draws in, the rest is simply there. */
+.page::before,
+.page::after{
+  content:"";
+  position:absolute;
+  left:var(--mx);
+  width:2px;
+  background:var(--red);
+  pointer-events:none;
+}
+.page::before{
+  top:0; height:100vh; height:100svh;
+  transform-origin:top;
+  animation:draw-line 1.3s cubic-bezier(.65,0,.35,1) .15s both;
+}
+.page::after{
+  top:100vh; top:100svh; bottom:0;
+  animation:appear 0s linear 1.45s both;
+}
+@keyframes draw-line{ from{ transform:scaleY(0); } to{ transform:scaleY(1); } }
+@keyframes appear{ from{ opacity:0; } to{ opacity:1; } }
+
+/* Shared: paper objects taped into the book */
+.taped{ position:relative; background:var(--sheet); box-shadow:var(--lift); border-radius:3px; }
+.taped::before,
+.taped::after{
+  content:""; position:absolute; z-index:2; width:96px; height:28px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.22) 0 2px, transparent 2px 7px),
+    var(--tape);
+  clip-path:polygon(2% 10%,10% 0,22% 8%,34% 0,47% 9%,60% 1%,73% 9%,86% 0,100% 8%,98% 90%,88% 100%,75% 91%,62% 100%,49% 92%,36% 100%,23% 91%,11% 100%,0 92%);
+  box-shadow:0 1px 1px rgba(0,0,0,.04);
+}
+
+/* =====================================================================
+   Top bar
+   ===================================================================== */
+.topbar{
+  position:sticky; top:0; z-index:30;
+  background:rgba(251,252,254,.86);
+  -webkit-backdrop-filter:saturate(1.4) blur(12px);
+  backdrop-filter:saturate(1.4) blur(12px);
+  border-bottom:1px solid var(--grid);
+}
+.topbar .sheet{
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  min-height:64px;
+}
+.brand{ display:inline-flex; align-items:center; gap:11px; text-decoration:none; color:var(--ink); }
+.mono{
+  position:relative;
+  font-family:var(--display); font-weight:800; font-size:1.75rem; line-height:1;
+  letter-spacing:-.04em; padding-bottom:6px;
+}
+.mono::after{
+  content:""; position:absolute; left:2px; right:2px; bottom:0; height:3px;
+  border-radius:2px; background:var(--red);
+}
+.brand-name{ font-family:var(--display); font-weight:650; font-size:1.08rem; letter-spacing:-.015em; }
+.btn-small{
+  display:inline-flex; align-items:center;
+  font-family:var(--display); font-weight:600; font-size:.95rem;
+  color:var(--ink); text-decoration:none;
+  padding:9px 15px; border:1.5px solid var(--ink); border-radius:10px;
+  background:var(--paper);
+  transition:background .15s, color .15s;
+  white-space:nowrap;
+}
+.btn-small:hover{ background:var(--ink); color:var(--paper); }
+
+/* =====================================================================
+   Buttons
+   ===================================================================== */
+.btn{
+  position:relative;
+  display:inline-flex; align-items:center; justify-content:center;
+  font-family:var(--display); font-weight:650; font-size:1.15rem; letter-spacing:-.01em;
+  color:var(--paper); background:var(--ink);
+  text-decoration:none;
+  padding:18px 32px; min-height:60px;
+  border-radius:12px;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,.14),
+    0 2px 0 #0A1428,
+    0 14px 28px -14px rgba(20,35,63,.65);
+  transition:transform .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.btn:hover{ background:#0E1B34; transform:translateY(-2px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 4px 0 #0A1428, 0 20px 32px -16px rgba(20,35,63,.7); }
+.btn:active{ transform:translateY(1px); box-shadow:inset 0 1px 0 rgba(255,255,255,.14), 0 1px 0 #0A1428; }
+
+/* =====================================================================
+   Section scaffolding
+   ===================================================================== */
+main section{ padding-block:64px; }
+@media (min-width:720px){ main section{ padding-block:104px; } }
+.eyebrow{
+  display:flex; align-items:center; gap:10px;
+  font-weight:600; font-size:.95rem; color:var(--pencil-dark);
+  margin-bottom:16px;
+}
+.eyebrow::before{ content:""; width:20px; height:2px; background:var(--red); border-radius:2px; }
+.h2{
+  font-size:clamp(2.25rem, 7.4vw, 4rem);
+  font-weight:780; line-height:1; letter-spacing:-.04em;
+}
+
+/* =====================================================================
+   Hero
+   ===================================================================== */
+.hero{ padding-top:44px; padding-bottom:72px; }
+@media (min-width:720px){ .hero{ padding-top:88px; padding-bottom:56px; } }
+.hero-grid{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  grid-template-areas:"head" "sub" "video" "cta";
+  row-gap:30px;
+}
+@media (min-width:980px){
+  .hero-grid{
+    grid-template-columns:minmax(0,.95fr) minmax(0,1.1fr);
+    grid-template-areas:"head head" "sub video" "cta video";
+    grid-template-rows:auto auto 1fr;
+    column-gap:72px; row-gap:36px;
+  }
+}
+.hero h1{
+  grid-area:head;
+  font-size:clamp(2.6rem, 10.6vw, 5.9rem);
+  font-weight:800;
+  line-height:.97;
+  letter-spacing:-.048em;
+  max-width:16ch;
+}
+.hero h1 .no-break{ white-space:nowrap; }
+/* Red teacher's circle around A* */
+.circled{ position:relative; display:inline-block; white-space:nowrap; margin-inline:.1em .12em; }
+.circled .mark{ left:-12%; top:-12%; width:126%; height:128%; }
+/* Highlighter over "money back." (sits behind the text) */
+.highlight{ position:relative; display:inline-block; white-space:nowrap; isolation:isolate; }
+.highlight .mark{
+  z-index:-1; left:-3%; top:30%; width:106%; height:66%;
+  transform:rotate(-1.2deg);
+  mix-blend-mode:multiply;
+}
+/* Pencil underline */
+.pencil{ position:relative; display:inline-block; white-space:nowrap; }
+.pencil .mark{ left:-2%; bottom:-.14em; width:104%; height:.3em; }
+
+.hero .sub{
+  grid-area:sub;
+  font-size:clamp(1.12rem, 2.3vw, 1.32rem);
+  line-height:1.55;
+  color:var(--ink-soft);
+  max-width:34ch;
+  align-self:end;
+}
+@media (min-width:980px){ .hero .sub{ padding-top:10px; } }
+
+/* VSL: a photo taped into the book */
+.video{ grid-area:video; align-self:start; padding:14px 6px 0; }
+@media (min-width:980px){ .video{ padding-top:18px; } }
+.video .taped{ padding:10px; transform:rotate(-1.2deg); }
+.video .taped::before{ top:-13px; left:-20px; transform:rotate(-34deg); }
+.video .taped::after{ top:-13px; right:-20px; transform:rotate(32deg); }
+.vsl{
+  position:relative; aspect-ratio:16/9; overflow:hidden; border-radius:2px;
+  background:
+    linear-gradient(to right, rgba(255,255,255,.05) 1px, transparent 1px) 0 0/24px 24px,
+    linear-gradient(to bottom, rgba(255,255,255,.05) 1px, transparent 1px) 0 0/24px 24px,
+    radial-gradient(120% 100% at 28% 18%, #27406B 0%, #182B4D 45%, var(--ink) 80%);
+}
+.vsl::after{ /* faint red margin inside the frame, ties it to the page */
+  content:""; position:absolute; top:0; bottom:0; left:9%; width:1.5px; background:rgba(200,65,59,.45);
+}
+.vsl img,
+.vsl iframe{ position:absolute; inset:0; width:100%; height:100%; border:0; object-fit:cover; z-index:1; }
+.vsl-play{
+  position:absolute; inset:0; z-index:2; width:100%; height:100%;
+  display:grid; place-items:center; align-content:center; gap:14px;
+  background:transparent; border:0; cursor:pointer; color:var(--paper);
+  font:inherit;
+}
+.vsl-play .disc{
+  position:relative;
+  width:80px; height:80px; border-radius:50%;
+  background:var(--paper);
+  display:grid; place-items:center;
+  box-shadow:0 0 0 10px rgba(251,252,254,.12), 0 14px 34px -8px rgba(0,0,0,.55);
+  transition:transform .2s ease, box-shadow .2s ease;
+}
+.vsl-play:hover .disc{ transform:scale(1.06); box-shadow:0 0 0 14px rgba(251,252,254,.14), 0 14px 34px -8px rgba(0,0,0,.55); }
+.vsl-play .disc svg{ margin-left:5px; }
+.vsl-play .soon{ font-size:.88rem; font-weight:500; letter-spacing:.01em; opacity:.75; }
+.vsl-play[aria-disabled="true"]{ cursor:default; }
+.vsl-play[aria-disabled="true"]:hover .disc{ transform:none; }
+
+/* CTA block */
+.cta{ grid-area:cta; align-self:start; }
+.cta-row{ display:flex; flex-wrap:wrap; align-items:center; gap:14px 16px; }
+.cta-row .btn{ width:100%; }
+@media (min-width:520px){ .cta-row .btn{ width:auto; } }
+.cta-note{
+  display:inline-flex; align-items:center; gap:8px;
+  color:var(--pencil-dark); font-size:1rem; font-weight:500;
+}
+.cta-note .arrow{ flex:none; width:46px; height:34px; }
+.guarantee{
+  margin-top:20px;
+  max-width:46ch;
+  font-size:.92rem; line-height:1.6;
+  color:var(--pencil-dark);
+  padding:2px 0 2px 16px;
+  border-left:2px solid rgba(200,65,59,.55);
+}
+.guarantee a{ color:var(--ink); font-weight:600; text-decoration-thickness:1px; text-underline-offset:3px; }
+.guarantee a:hover{ color:var(--red); }
+
+/* =====================================================================
+   The Gridline System
+   ===================================================================== */
+.system-head{ max-width:680px; margin-bottom:36px; }
+@media (min-width:720px){ .system-head{ margin-bottom:52px; } }
+.steps{ list-style:none; margin:0; padding:0; display:grid; gap:30px; }
+@media (min-width:900px){ .steps{ grid-template-columns:repeat(3, 1fr); gap:44px; align-items:stretch; } }
+.step{
+  position:relative;
+  display:flex; flex-direction:column;
+  background:var(--sheet);
+  border:1px solid rgba(20,35,63,.1);
+  border-radius:16px;
+  padding:22px 22px 26px;
+  box-shadow:0 1px 2px rgba(20,35,63,.04), 0 22px 40px -32px rgba(20,35,63,.55);
+}
+@media (min-width:900px){ .step{ padding:28px 28px 32px; } }
+.step-top{ display:flex; align-items:center; justify-content:space-between; margin-bottom:26px; }
+.step-num{
+  display:inline-flex; align-items:center; gap:10px;
+  font-family:var(--display); font-weight:600; font-size:.95rem; color:var(--pencil-dark);
+}
+.step-num b{
+  width:34px; height:34px; border-radius:50%;
+  display:grid; place-items:center;
+  border:1.5px solid var(--ink); color:var(--ink);
+  font-weight:700; font-size:1rem;
+}
+.step-icon{ width:42px; height:42px; color:var(--ink); flex:none; }
+.step h3{
+  font-size:clamp(1.9rem, 5vw, 2.4rem);
+  font-weight:780; letter-spacing:-.04em; line-height:1;
+  margin-bottom:12px;
+}
+.step p{ color:var(--ink-soft); font-size:1.06rem; line-height:1.6; text-shadow:none; }
+/* Hand-drawn red arrows between stages */
+.step:not(:last-child)::after{
+  content:""; position:absolute;
+  left:36px; bottom:-30px; width:22px; height:30px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 30'%3E%3Cpath d='M11 2 C 8.5 10, 8.5 17, 11 25' fill='none' stroke='%23C8413B' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M5.5 19.5 L 11 26 L 16.5 19.5' fill='none' stroke='%23C8413B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center/contain;
+}
+@media (min-width:900px){
+  .step:not(:last-child)::after{
+    left:auto; bottom:auto; right:-40px; top:50%; width:36px; height:26px; transform:translateY(-50%);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 26'%3E%3Cpath d='M2 15 C 11 10, 20 10, 31 13' fill='none' stroke='%23C8413B' stroke-width='2' stroke-linecap='round'/%3E%3Cpath d='M24 6.5 L 32 13 L 24.5 19.5' fill='none' stroke='%23C8413B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  }
+}
+/* The destination: an inked card */
+.step.is-final{
+  background:
+    linear-gradient(to right, rgba(255,255,255,.05) 1px, transparent 1px) 0 0/24px 24px,
+    linear-gradient(to bottom, rgba(255,255,255,.05) 1px, transparent 1px) 0 0/24px 24px,
+    radial-gradient(120% 90% at 20% 0%, #22385F, var(--ink) 70%);
+  border-color:var(--ink);
+  box-shadow:0 2px 0 #0A1428, 0 26px 44px -28px rgba(20,35,63,.8);
+}
+.step.is-final .step-num{ color:rgba(251,252,254,.75); }
+.step.is-final .step-num b{ border-color:var(--paper); color:var(--paper); }
+.step.is-final h3{ color:var(--paper); }
+.step.is-final p{ color:rgba(251,252,254,.86); }
+.tick{ width:46px; height:42px; flex:none; }
+
+/* =====================================================================
+   Who I am
+   ===================================================================== */
+.about-grid{ display:grid; gap:52px; align-items:center; }
+@media (min-width:1000px){
+  .about-grid{ grid-template-columns:minmax(0, 360px) minmax(0, 1fr); gap:80px; }
+}
+.portrait{
+  width:min(100%, 270px);
+  padding:10px 10px 0;
+  transform:rotate(1.6deg);
+  margin-left:8px;
+}
+@media (min-width:640px) and (max-width:999px){ .portrait{ width:320px; } }
+@media (min-width:1000px){ .portrait{ width:100%; margin:0; } }
+.portrait::after{ display:none; }
+.portrait::before{ left:50%; top:-15px; transform:translateX(-50%) rotate(-3deg); }
+.portrait img,
+.portrait .photo-ph{ width:100%; height:auto; aspect-ratio:4/5; object-fit:cover; object-position:50% 30%; border-radius:1px; background:#EAF0F8; }
+.portrait figcaption{
+  padding:14px 4px 16px;
+  font-family:var(--display); font-weight:600; font-size:.98rem; letter-spacing:-.01em;
+  color:var(--ink);
+  display:flex; justify-content:space-between; gap:12px;
+}
+.portrait figcaption span{ color:var(--pencil); font-weight:500; }
+.photo-ph{
+  display:grid; place-items:center;
+  background:
+    linear-gradient(to right, rgba(20,35,63,.06) 1px, transparent 1px) 0 0/24px 24px,
+    linear-gradient(to bottom, rgba(20,35,63,.06) 1px, transparent 1px) 0 0/24px 24px,
+    #EAF0F8;
+  font-family:var(--display); font-weight:800; font-size:4.5rem; color:rgba(20,35,63,.2);
+  letter-spacing:-.05em;
+}
+.about .h2{ margin-bottom:22px; }
+.bio{ display:grid; gap:14px; color:var(--ink-soft); font-size:1.12rem; max-width:56ch; }
+.stats{
+  list-style:none; margin:40px 0 0; padding:0;
+  display:grid;
+  border-top:1px solid var(--rule);
+}
+.stats li{
+  display:grid; grid-template-columns:7.6rem 1fr; align-items:baseline; gap:12px;
+  padding:16px 0;
+  border-bottom:1px solid var(--rule);
+}
+.stats .num{ font-family:var(--display); font-weight:780; font-size:2.1rem; letter-spacing:-.045em; line-height:1; white-space:nowrap; }
+.stats .label{ color:var(--pencil-dark); font-size:.98rem; line-height:1.4; }
+@media (min-width:640px){
+  .stats{ grid-template-columns:repeat(3, 1fr); border-top:0; gap:28px; }
+  .stats li{ display:block; padding:20px 0 0; border-bottom:0; border-top:2px solid var(--ink); }
+  .stats .num{ display:block; font-size:clamp(2rem, 3.2vw, 2.8rem); margin-bottom:10px; }
+}
+
+/* =====================================================================
+   What students say: ruled index cards
+   ===================================================================== */
+.proof-head{ max-width:680px; }
+.quotes{ display:grid; gap:36px; margin-top:48px; }
+@media (min-width:640px){ .quotes{ grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:36px; margin-top:56px; align-items:start; } }
+.card{
+  --line:34px;
+  margin:0;
+  padding:22px 24px 22px;
+  transform:rotate(var(--tilt, 0deg));
+}
+.card:nth-child(1){ --tilt:-.8deg; }
+.card:nth-child(2){ --tilt:.6deg; }
+@media (min-width:1060px){ .card:nth-child(2){ margin-top:28px; } }
+.card:nth-child(3){ --tilt:-.4deg; }
+.card::before{ top:-14px; left:50%; transform:translateX(-50%) rotate(2deg); width:84px; }
+.card::after{ display:none; }
+.card .qmark{
+  display:block; height:40px;
+  font-family:var(--display); font-weight:800; font-size:4.2rem; line-height:1;
+  color:var(--red);
+  border-bottom:1.5px solid rgba(200,65,59,.7);  /* index-card header line */
+  margin:0 -24px; padding:0 24px;
+}
+.card blockquote{
+  margin:0;
+  padding-top:6px;
+  font-family:var(--display); font-weight:550;
+  font-size:1.28rem; line-height:var(--line); letter-spacing:-.015em;
+  color:var(--ink);
+  /* blue rules the text sits on */
+  background:repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--line) - 1px), var(--grid) calc(var(--line) - 1px), var(--grid) var(--line));
+  background-position:0 6px;
+}
+@media (min-width:720px){ .card blockquote{ font-size:1.36rem; } }
+.card figcaption{
+  margin-top:14px;
+  display:flex; align-items:center; gap:10px;
+  font-weight:600; font-size:.98rem; color:var(--ink);
+}
+.card figcaption::before{ content:""; width:16px; height:1.5px; background:var(--pencil); }
+
+/* YouTube comments */
+.comments{ margin-top:72px; }
+@media (min-width:720px){ .comments{ margin-top:96px; } }
+.comments-head{
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+  margin-bottom:16px;
+}
+.comments-head p{ font-weight:600; color:var(--pencil-dark); font-size:.95rem; display:flex; align-items:center; gap:10px; }
+.comments-head p svg{ width:22px; height:16px; flex:none; }
+.pause{
+  font:inherit; font-size:.86rem; font-weight:600; color:var(--ink);
+  background:var(--paper); border:1.5px solid rgba(20,35,63,.22); border-radius:999px;
+  padding:6px 14px; cursor:pointer;
+}
+.pause:hover{ border-color:var(--ink); }
+
+.comment-list{
+  list-style:none; margin:0; padding:0;
+  display:flex; align-items:stretch; gap:12px; overflow-x:auto; padding-bottom:8px;
+}
+.comment{
+  flex:none; width:max-content; min-width:200px; max-width:min(470px, 84vw);
+  background:var(--sheet);
+  border:1px solid rgba(20,35,63,.1);
+  border-radius:12px;
+  padding:13px 16px 14px;
+  display:flex; flex-direction:column; gap:8px;
+  box-shadow:0 1px 2px rgba(20,35,63,.04);
+}
+.comment-meta{
+  display:grid; grid-template-columns:30px auto; column-gap:10px; align-items:center;
+  font-size:.86rem; line-height:1.3; color:var(--pencil);
+}
+.comment-meta .avatar{ grid-row:span 2; }
+.comment-meta .source{ font-size:.78rem; }
+.avatar{
+  width:30px; height:30px; border-radius:50%; flex:none;
+  display:grid; place-items:center;
+  background:#E7EDF6; color:var(--ink); font-weight:600; font-size:.8rem;
+}
+.handle{ color:var(--ink); font-weight:600; }
+.comment-text{ font-size:.95rem; line-height:1.45; color:var(--ink-soft); }
+
+.marquee{ display:grid; gap:10px; }
+.marquee-row{
+  overflow:hidden; padding-block:2px;
+  -webkit-mask-image:linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+          mask-image:linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+}
+.marquee-row:focus-visible{ outline-offset:4px; }
+.marquee-track{ display:flex; width:max-content; animation:scroll var(--duration, 60s) linear infinite; }
+.marquee-row.reverse .marquee-track{ animation-direction:reverse; }
+.marquee-track .comment-list{ overflow:visible; padding:0 12px 0 0; }
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track,
+.marquee.is-paused .marquee-track{ animation-play-state:paused; }
+@keyframes scroll{ from{ transform:translateX(0); } to{ transform:translateX(-50%); } }
+
+/* =====================================================================
+   Final CTA: a sheet taped into the book
+   ===================================================================== */
+.final-sheet{
+  padding:48px 24px 36px;
+  transform:rotate(-.35deg);
+  max-width:880px;
+}
+@media (min-width:720px){ .final-sheet{ padding:72px 64px 56px; } }
+.final-sheet::before{ top:-14px; left:24px; transform:rotate(-6deg); }
+.final-sheet::after{ top:-14px; right:24px; transform:rotate(5deg); }
+.ruled{
+  width:96px; height:7px; margin-bottom:36px;
+  border-top:2px solid var(--ink); border-bottom:2px solid var(--ink);
+}
+.final h2{
+  font-size:clamp(2.5rem, 9vw, 4.9rem);
+  font-weight:800; letter-spacing:-.048em; line-height:.98;
+  max-width:13ch;
+}
+.final h2 .pencil .mark{ bottom:-.12em; }
+.final .lede{ margin-top:20px; font-size:1.16rem; color:var(--ink-soft); max-width:42ch; }
+.final .cta-row{ margin-top:34px; }
+
+/* =====================================================================
+   Footer
+   ===================================================================== */
+.footer{
+  margin-top:24px;
+  border-top:1px solid var(--rule);
+  padding-block:40px 52px;
+  font-size:.92rem; color:var(--pencil-dark);
+  display:grid; gap:18px;
+}
+@media (min-width:720px){ .footer{ grid-template-columns:auto 1fr; align-items:start; column-gap:64px; } }
+.footer .brand .mono{ font-size:1.4rem; }
+.footer .brand-name{ font-size:.98rem; }
+.footer nav ul{
+  list-style:none; margin:0 0 10px; padding:0;
+  display:flex; flex-wrap:wrap; gap:8px 24px;
+}
+.footer a{ color:var(--ink); text-underline-offset:3px; text-decoration-thickness:1px; }
+.footer a:hover{ color:var(--red); }
+
+/* =====================================================================
+   Reduced motion
+   ===================================================================== */
+@media (prefers-reduced-motion:reduce){
+  html{ scroll-behavior:auto; }
+  .page::before,.page::after{ animation:none; }
+  .btn,.vsl-play .disc{ transition:none; }
+  .marquee-row{
+    overflow-x:auto; -webkit-mask-image:none; mask-image:none;
+    scroll-snap-type:x proximity; padding-bottom:8px;
+  }
+  .marquee-track{ animation:none; }
+  .marquee-track .comment-list[aria-hidden="true"]{ display:none; }
+  .marquee-track .comment{ scroll-snap-align:start; }
+  .pause{ display:none; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- ======================= TOP BAR ======================= -->
+<header class="topbar">
+  <div class="sheet">
+    <a class="brand" href="/" aria-label="Gridline Academy home">
+      <span class="mono" aria-hidden="true">G</span>
+      <span class="brand-name">Gridline Academy</span>
+    </a>
+    <a class="btn-small" href="https://calendly.com/shameer-gridlineacademy/discovery-call">Book a call</a>
+  </div>
+</header>
+
+<div class="sheet page">
+<main id="main">
+
+  <!-- ======================= HERO ======================= -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="hero-grid">
+      <h1 id="hero-title">An <span class="circled">A*<svg class="mark" viewBox="0 0 120 80" preserveAspectRatio="none" aria-hidden="true"><path d="M50 7 C 84 3, 114 16, 115 38 C 116 62, 90 76, 58 76 C 26 76, 5 60, 6 39 C 7 18, 30 6, 62 5 C 78 5, 92 9, 100 15" fill="none" stroke="#C8413B" stroke-width="3.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></span> in <span class="no-break">A-Level</span> Maths, or your <span class="highlight">money back.<svg class="mark" viewBox="0 0 300 40" preserveAspectRatio="none" aria-hidden="true"><path d="M7 9 C 70 5, 170 4, 294 7 C 297 7, 298 10, 297 13 L 295 31 C 294 35, 292 36, 288 36 C 190 33, 90 35, 9 37 C 5 37, 3 35, 3 32 L 4 13 C 4 10, 5 9, 7 9 Z" fill="#FFE07A"/><path d="M12 30 C 100 28, 200 28, 290 27" fill="none" stroke="#FFD45C" stroke-width="5" stroke-linecap="round" vector-effect="non-scaling-stroke" opacity=".7"/></svg></span></h1>
+
+      <p class="sub">The system I used to get my own A*, built for Year 12 and 13 students who want the top grade and are willing to do the work.</p>
+
+      <div class="video">
+        <div class="taped">
+          <!--
+            ASSET: VSL VIDEO
+            Paste the EMBED url into data-embed below. The video only loads when someone presses play (keeps the page fast).
+              YouTube: https://www.youtube-nocookie.com/embed/VIDEO_ID?rel=0&modestbranding=1
+              Vimeo:   https://player.vimeo.com/video/VIDEO_ID
+              Loom:    https://www.loom.com/embed/VIDEO_ID
+            Optional: add a poster image inside .vsl, e.g.
+              <img src="/images/vsl-poster.jpg" alt="" width="1280" height="720" loading="eager">
+          -->
+          <div class="vsl" data-embed="">
+            <button class="vsl-play" type="button" aria-label="Play video">
+              <span class="disc" aria-hidden="true">
+                <svg width="26" height="28" viewBox="0 0 26 28"><path d="M2 2.5v23a1.5 1.5 0 0 0 2.3 1.3l19.4-11.5a1.5 1.5 0 0 0 0-2.6L4.3 1.2A1.5 1.5 0 0 0 2 2.5Z" fill="#14233F"/></svg>
+              </span>
+              <span class="soon" data-soon>Video coming soon</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cta">
+        <div class="cta-row">
+          <a class="btn" href="https://calendly.com/shameer-gridlineacademy/discovery-call">Book your free call</a>
+          <span class="cta-note">
+            <svg class="arrow" viewBox="0 0 46 34" aria-hidden="true"><path d="M43 25 C 36 31, 24 30, 19 23 C 15 17, 21 12, 25 17 C 28 22, 20 27, 11 22 C 7 19, 5 15, 5 10" fill="none" stroke="#C8413B" stroke-width="2.1" stroke-linecap="round"/><path d="M1.5 14 L 5 9 L 9.5 12.5" fill="none" stroke="#C8413B" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            30 minutes. No commitment.
+          </span>
+        </div>
+        <!-- REQUIRED (CAP Code): keep this line directly under the main button, with the link to the full terms. -->
+        <p class="guarantee">The guarantee applies to students who join at least 3 months before their first A-Level Maths exam and complete the program. <a href="guarantee-terms.html">Read the guarantee terms</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= THE GRIDLINE SYSTEM ======================= -->
+  <section class="system" aria-labelledby="system-title">
+    <div class="system-head">
+      <p class="eyebrow">The Gridline System</p>
+      <h2 class="h2" id="system-title">Three stages to an A*</h2>
+    </div>
+    <ol class="steps">
+      <li class="step">
+        <div class="step-top" aria-hidden="true">
+          <span class="step-num"><b>1</b>Stage one</span>
+          <svg class="step-icon" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="18" r="11"/><path d="M26.2 26.2 L 36 36" stroke-width="2.6"/><path d="M12.5 18h11M18 12.5v11" opacity=".4"/><circle cx="21.5" cy="14.5" r="2" fill="#C8413B" stroke="none"/></svg>
+        </div>
+        <h3>Diagnose</h3>
+        <p>Find every gap, topic by topic, so no time is wasted on what's already secure.</p>
+      </li>
+      <li class="step">
+        <div class="step-top" aria-hidden="true">
+          <span class="step-num"><b>2</b>Stage two</span>
+          <svg class="step-icon" viewBox="0 0 42 42" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 18 A 13 13 0 0 1 31 11.5"/><path d="M32.5 5 L 32 12.5 L 24.5 12"/><path d="M34 24 A 13 13 0 0 1 11 30.5"/><path d="M9.5 37 L 10 29.5 L 17.5 30"/><path d="M17 21h8" stroke="#C8413B" stroke-width="2.2"/></svg>
+        </div>
+        <h3>Drill</h3>
+        <p>A clear weekly plan, the right practice in the right order, and live support twice a week.</p>
+      </li>
+      <li class="step is-final">
+        <div class="step-top" aria-hidden="true">
+          <span class="step-num"><b>3</b>Stage three</span>
+          <svg class="tick" viewBox="0 0 46 42"><path d="M4 23 C 9 25, 13.5 29.5, 16.5 37 C 22.5 21, 31 11, 42 4" fill="none" stroke="#E5554C" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <h3>Deliver</h3>
+        <p>Walk into the exam having seen every type of question before. An A*, or every penny back.</p>
+      </li>
+    </ol>
+  </section>
+
+  <!-- ======================= WHO I AM ======================= -->
+  <section class="about" aria-labelledby="about-title">
+    <div class="about-grid">
+      <figure class="taped portrait" style="margin-block:0">
+        <!-- PORTRAIT PHOTO: upload images/shameer.webp alongside this page. -->
+        <img src="images/shameer.webp" alt="Shameer Ahamed, founder of Gridline Academy, smiling outdoors at sunset" width="830" height="1082" loading="lazy" decoding="async">
+        <figcaption>Shameer Ahamed <span>UCL</span></figcaption>
+      </figure>
+
+      <div>
+        <p class="eyebrow">Who I am</p>
+        <h2 class="h2" id="about-title">Shameer Ahamed</h2>
+        <!--
+          COPY: BIO. The original bio from the first version goes here (it didn't come through with the brief).
+          The text below is a stand-in using only facts from the brief. Replace it with your own words.
+        -->
+        <div class="bio">
+          <p>I got an A* in A-Level Maths and I'm now a student at UCL.</p>
+          <p>For the last two years I've coached students through the same jump from Year 12 to the top grade, on YouTube, in my free Skool community, and now through Gridline Academy.</p>
+        </div>
+        <ul class="stats">
+          <li><span class="num">7,800+</span> <span class="label">YouTube subscribers</span></li>
+          <li><span class="num">1,300+</span> <span class="label">students in my free Skool community</span></li>
+          <li><span class="num">2 yrs</span> <span class="label">coaching</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================= WHAT STUDENTS SAY ======================= -->
+  <section class="proof" aria-labelledby="proof-title">
+    <div class="proof-head">
+      <p class="eyebrow" aria-hidden="true">What students say</p>
+      <h2 class="visually-hidden" id="proof-title">What students say</h2>
+    </div>
+
+    <!--
+      TESTIMONIALS. RULE: every quote is WORD FOR WORD as given, typos included. Never edit or improve them.
+      The red quote mark is part of the card design, so don't type quotation marks around the text.
+    -->
+    <div class="quotes">
+      <figure class="card taped">
+        <span class="qmark" aria-hidden="true">&ldquo;</span>
+        <blockquote><p>Shameer's Maths teaching structure helped me stay consistent, and target my weak points to achieve an A* in A-Level Maths.</p></blockquote>
+        <figcaption>Dec J</figcaption>
+      </figure>
+      <figure class="card taped">
+        <span class="qmark" aria-hidden="true">&ldquo;</span>
+        <blockquote><p>Shameer has a deep understanding of the problems I faced with Maths and immediately knew exactly where and how I needed to improve. Would recommend.</p></blockquote>
+        <figcaption>Richard A</figcaption>
+      </figure>
+      <figure class="card taped">
+        <span class="qmark" aria-hidden="true">&ldquo;</span>
+        <blockquote><p>Shameer's revision structure extremely comprehensive and he provides everything I required in order to achieve an A*</p></blockquote>
+        <figcaption>Aisha A</figcaption>
+      </figure>
+    </div>
+
+    <div class="comments" id="comments">
+      <div class="comments-head">
+        <p><svg viewBox="0 0 22 16" aria-hidden="true"><rect width="22" height="16" rx="4.5" fill="#C8413B"/><path d="M9 4.8v6.4l5.4-3.2z" fill="#fff"/></svg>Comments on my YouTube videos</p>
+        <button class="pause" type="button" aria-pressed="false" hidden>Pause</button>
+      </div>
+
+      <!--
+        YOUTUBE COMMENTS. Paste each comment WORD FOR WORD, typos and emoji included, with its handle.
+        To add more, copy one <li> block. The script splits them into two scrolling rows automatically.
+
+        Template:
+        <li class="comment"><p class="comment-meta"><span class="avatar" aria-hidden="true">A</span><span class="handle">@handle</span> <span class="source">YouTube comment</span></p><p class="comment-text">Exact comment text</p></li>
+      -->
+      <ul class="comment-list" data-comments>
+        <li class="comment"><p class="comment-meta"><span class="avatar" aria-hidden="true">K</span><span class="handle">@Kamcosy</span> <span class="source">YouTube comment</span></p><p class="comment-text">seeing this before exam season has honestly helped me. Every point you put out was something I had already realized. thank you for uploading honestly, because now I don't have anymore reasons to accept procrastination.</p></li>
+        <li class="comment"><p class="comment-meta"><span class="avatar" aria-hidden="true">V</span><span class="handle">@Valkaxx</span> <span class="source">YouTube comment</span></p><p class="comment-text">I have exactly 2 weeks before my exams, thank you</p></li>
+        <li class="comment"><p class="comment-meta"><span class="avatar" aria-hidden="true">B</span><span class="handle">@BoujeeMarshmallow01</span> <span class="source">YouTube comment</span></p><p class="comment-text">How can i gatekeep this video while still getting this man more views</p></li>
+        <li class="comment"><p class="comment-meta"><span class="avatar" aria-hidden="true">A</span><span class="handle">@Abdululu-z1s</span> <span class="source">YouTube comment</span></p><p class="comment-text">Nice vid im starting sixth form next week so very helpful thank you 🙏</p></li>
+        <li class="comment"><p class="comment-meta"><span class="avatar" aria-hidden="true">A</span><span class="handle">@Aisha-xh6zs</span> <span class="source">YouTube comment</span></p><p class="comment-text">Not us getting spoiled with the regular updates now - these videos are genuinely so useful 🙂‍↕️</p></li>
+        <li class="comment"><p class="comment-meta"><span class="avatar" aria-hidden="true">I</span><span class="handle">@izana_778</span> <span class="source">YouTube comment</span></p><p class="comment-text">Really dude like ur videos hv motivated me alot it made stop procrastinate and get bck onto track w no distraction enol and I'm really glad and ur videos hv helped me alot unknowingly.....</p></li>
+        <li class="comment"><p class="comment-meta"><span class="avatar" aria-hidden="true">S</span><span class="handle">@sponge.gigi44</span> <span class="source">YouTube comment</span></p><p class="comment-text">There are real good advices! Thanks from Kazakhstan 🎉🎉🎉🎉🎉🔥🔥🔥</p></li>
+        <li class="comment"><p class="comment-meta"><span class="avatar" aria-hidden="true">H</span><span class="handle">@Helloword.44</span> <span class="source">YouTube comment</span></p><p class="comment-text">Thank you so much this really helped!</p></li>
+        <li class="comment"><p class="comment-meta"><span class="avatar" aria-hidden="true">S</span><span class="handle">@Shivani.laxmitha</span> <span class="source">YouTube comment</span></p><p class="comment-text">PERFECT TIMING BRO THANK YOU!😄</p></li>
+        <li class="comment"><p class="comment-meta"><span class="avatar" aria-hidden="true">S</span><span class="handle">@Sri-y1f2o</span> <span class="source">YouTube comment</span></p><p class="comment-text">Thanks a lot man needed to hear ts</p></li>
+        <li class="comment"><p class="comment-meta"><span class="avatar" aria-hidden="true">R</span><span class="handle">@Rin-yf6ut</span> <span class="source">YouTube comment</span></p><p class="comment-text">I actually love your videos 🙏</p></li>
+        <li class="comment"><p class="comment-meta"><span class="avatar" aria-hidden="true">A</span><span class="handle">@Aisha-xh6zs</span> <span class="source">YouTube comment</span></p><p class="comment-text">The timing is perfect thank you!</p></li>
+        <li class="comment"><p class="comment-meta"><span class="avatar" aria-hidden="true">A</span><span class="handle">@Ahmedsurax</span> <span class="source">YouTube comment</span></p><p class="comment-text">Thank you and keep up the good work</p></li>
+        <li class="comment"><p class="comment-meta"><span class="avatar" aria-hidden="true">B</span><span class="handle">@beldes3333</span> <span class="source">YouTube comment</span></p><p class="comment-text">great video mate</p></li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ======================= FINAL CTA ======================= -->
+  <section class="final" aria-labelledby="final-title">
+    <div class="taped final-sheet">
+      <div class="ruled" aria-hidden="true"></div>
+      <h2 id="final-title">See if your child is a <span class="pencil">fit.<svg class="mark" viewBox="0 0 300 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 12 C 70 6, 150 7, 296 10" fill="none" stroke="#C8413B" stroke-width="3" stroke-linecap="round" opacity=".85" vector-effect="non-scaling-stroke"/></svg></span></h2>
+      <!-- COPY: this one line is a stand-in. Swap in the line from the first version if it differs. -->
+      <p class="lede">In 30 minutes we'll look at where they are now, and what it would take to get them to an A*.</p>
+      <div class="cta-row">
+        <a class="btn" href="https://calendly.com/shameer-gridlineacademy/discovery-call">Book your free call</a>
+        <span class="cta-note">30 minutes. No commitment.</span>
+      </div>
+      <p class="guarantee">The guarantee applies to students who join at least 3 months before their first A-Level Maths exam and complete the program. <a href="guarantee-terms.html">Read the guarantee terms</a>.</p>
+    </div>
+  </section>
+
+</main>
+
+<!-- ======================= FOOTER ======================= -->
+<footer class="footer">
+  <a class="brand" href="/" aria-label="Gridline Academy home">
+    <span class="mono" aria-hidden="true">G</span>
+    <span class="brand-name">Gridline Academy</span>
+  </a>
+  <div>
+    <nav aria-label="Footer">
+      <ul>
+        <li><a href="guarantee-terms.html">Guarantee terms</a></li>
+        <!-- ASSET: privacy policy page. If there isn't one at launch, delete this <li>. -->
+        <li><a href="privacy.html">Privacy</a></li>
+        <li><a href="mailto:contact@gridlineacademy.co.uk">contact@gridlineacademy.co.uk</a></li>
+      </ul>
+    </nav>
+    <p>Gridline Academy is a trading name of SHAMEER AHAMED LTD.</p>
+  </div>
+</footer>
+</div>
+
+<script>
+/* ---------- VSL: load the player only when someone presses play ---------- */
+(function(){
+  var box = document.querySelector('.vsl');
+  if(!box) return;
+  var btn = box.querySelector('.vsl-play');
+  var src = (box.getAttribute('data-embed') || '').trim();
+  if(!src){
+    btn.setAttribute('aria-disabled','true');
+    btn.setAttribute('aria-label','Video coming soon');
+    return;
+  }
+  box.querySelector('[data-soon]').remove();
+  btn.addEventListener('click', function(){
+    var f = document.createElement('iframe');
+    f.src = src + (src.indexOf('?') > -1 ? '&' : '?') + 'autoplay=1';
+    f.title = 'Gridline Academy video';
+    f.allow = 'autoplay; fullscreen; picture-in-picture; encrypted-media';
+    f.allowFullscreen = true;
+    box.innerHTML = '';
+    box.appendChild(f);
+  });
+})();
+
+/* ---------- Comments marquee: two rows, opposite directions ---------- */
+(function(){
+  var source = document.querySelector('[data-comments]');
+  if(!source) return;
+  var items = Array.prototype.slice.call(source.children);
+  if(items.length < 2) return;
+
+  var wrap = document.createElement('div');
+  wrap.className = 'marquee';
+  var rows = [[], []];
+  items.forEach(function(li, i){ rows[i % 2].push(li); });
+
+  rows.forEach(function(rowItems, r){
+    var row = document.createElement('div');
+    row.className = 'marquee-row' + (r === 1 ? ' reverse' : '');
+    row.setAttribute('tabindex', '0');
+    row.setAttribute('role', 'region');
+    row.setAttribute('aria-label', 'YouTube comments, row ' + (r + 1));
+    var track = document.createElement('div');
+    track.className = 'marquee-track';
+    var list = document.createElement('ul');
+    list.className = 'comment-list';
+    rowItems.forEach(function(li){ list.appendChild(li); });
+    var clone = list.cloneNode(true);
+    clone.setAttribute('aria-hidden', 'true');
+    track.appendChild(list);
+    track.appendChild(clone);
+    row.appendChild(track);
+    wrap.appendChild(row);
+  });
+
+  source.replaceWith(wrap);
+
+  // Constant reading speed whatever the number of comments (~32px per second)
+  function setSpeed(){
+    wrap.querySelectorAll('.marquee-track').forEach(function(t){
+      var half = t.scrollWidth / 2;
+      t.style.setProperty('--duration', Math.max(30, half / 32) + 's');
+    });
+  }
+  setSpeed();
+  if(document.fonts && document.fonts.ready) document.fonts.ready.then(setSpeed);
+
+  var pause = document.querySelector('.pause');
+  if(pause){
+    pause.hidden = false;
+    pause.addEventListener('click', function(){
+      var paused = wrap.classList.toggle('is-paused');
+      pause.setAttribute('aria-pressed', paused ? 'true' : 'false');
+      pause.textContent = paused ? 'Play' : 'Pause';
+    });
+  }
+})();
+</script>
+</body>
+</html>
